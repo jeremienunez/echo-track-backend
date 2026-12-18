@@ -1,7 +1,7 @@
 // src/modules/auth/dtos/social-login.dto.ts
 import { IsEmail, IsString, IsEnum, IsOptional } from 'class-validator';
 import { AuthProvider } from 'src/database/common/enums/auth-provider.enum';
-import { ApiProperty } from '@nestjs/swagger/dist/decorators';
+import { ApiProperty } from '@nestjs/swagger';
 
 
 export class SocialLoginDto {

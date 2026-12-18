@@ -1,6 +1,6 @@
 // src/modules/auth/services/jwt.service.ts
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService as NestJwtService } from '@nestjs/jwt';
+import { JwtService as NestJwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 
 interface TokenPayload {
@@ -19,7 +19,7 @@ export class JwtService {
     try {
       return await this.jwtService.signAsync(payload, {
         issuer: this.configService.get<string>('JWT_ISSUER', 'your-app-name'),
-        expiresIn: this.configService.get<string>('JWT_EXPIRATION', '1d'),
+        expiresIn: this.configService.get<JwtSignOptions['expiresIn']>('JWT_EXPIRATION', '1d'),
       });
     } catch (error) {
       throw new UnauthorizedException('Could not generate token');
@@ -46,7 +46,7 @@ export class JwtService {
     try {
       return await this.jwtService.signAsync(payload, {
         issuer: this.configService.get<string>('JWT_ISSUER', 'your-app-name'),
-        expiresIn: this.configService.get<string>('JWT_REFRESH_EXPIRATION', '7d'),
+        expiresIn: this.configService.get<JwtSignOptions['expiresIn']>('JWT_REFRESH_EXPIRATION', '7d'),
       });
     } catch (error) {
       throw new UnauthorizedException('Could not generate refresh token');

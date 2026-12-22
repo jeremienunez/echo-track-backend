@@ -21,7 +21,8 @@
     "types": [
       "node",
       "multer", 
-      "express"
+      "express",
+      "jest"
     ],
     "strictPropertyInitialization": false,
     "strict": true,

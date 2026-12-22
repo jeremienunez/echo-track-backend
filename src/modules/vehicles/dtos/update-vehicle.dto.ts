@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/swagger';
 import { CreateVehicleDto } from './create-vehicle.dto';
 import { IsString, IsOptional, IsNumber, Min, MaxLength, IsUrl } from 'class-validator';
 

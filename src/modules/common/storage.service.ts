@@ -2,7 +2,7 @@
 
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { Express } from 'express';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -18,7 +18,7 @@ export class StorageService {
   async uploadFile(file: Express.Multer.File): Promise<string> {
     try {
       // Générer un nom de fichier unique
-      const filename = `${uuidv4()}-${file.originalname}`;
+      const filename = `${randomUUID()}-${file.originalname}`;
       const filePath = path.join(this.uploadPath, filename);
 
       // Assurez-vous que le répertoire d'upload existe

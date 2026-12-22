@@ -3,7 +3,6 @@ import { RoleGuard } from './role.guard';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContext } from '@nestjs/common';
 import { Role } from '../enums/role.enum';
-import { beforeEach, describe, it } from 'node:test';
 
 describe('RoleGuard', () => {
   let guard: RoleGuard;
@@ -22,13 +21,13 @@ describe('RoleGuard', () => {
 
   it('should deny access if user does not have required roles', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.ADMIN]);
-    const context = createMockExecutionContext(['USER']);
+    const context = createMockExecutionContext([Role.USER]);
     expect(guard.canActivate(context)).toBe(false);
   });
 
   it('should allow access if user has one of the required roles', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.ADMIN, Role.USER]);
-    const context = createMockExecutionContext(['USER']);
+    const context = createMockExecutionContext([Role.USER]);
     expect(guard.canActivate(context)).toBe(true);
   });
 
@@ -51,7 +50,3 @@ describe('RoleGuard', () => {
     } as unknown as ExecutionContext;
   }
 });
-function expect(arg0: boolean | Promise<boolean> | import("rxjs").Observable<boolean>) {
-  throw new Error('Function not implemented.');
-}
-

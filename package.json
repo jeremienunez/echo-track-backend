@@ -17,7 +17,11 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
+    "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js -d src/database/data-source.ts",
+    "typeorm:generate": "npm run typeorm -- migration:generate",
+    "typeorm:run": "npm run typeorm -- migration:run",
+    "typeorm:revert": "npm run typeorm -- migration:revert"
   },
   "dependencies": {
     "@nestjs/axios": "^4.0.1",
@@ -103,7 +107,8 @@
     "minimatch@>=7.4.0 <11.0.8": "^11.0.18"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=22.0.0",
+    "npm": ">=11.0.0"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -120,13 +125,10 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
-    ,"scripts": {
-  "typeorm": "typeorm-ts-node-esm",
-  "typeorm:generate": "typeorm-ts-node-esm migration:generate",
-  "typeorm:run": "typeorm-ts-node-esm migration:run",
-  "typeorm:revert": "typeorm-ts-node-esm migration:revert"
-}
-
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1",
+      "^src/(.*)$": "<rootDir>/$1"
+    }
   }
 }

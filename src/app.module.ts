@@ -30,32 +30,21 @@ import { SeoOptimizationController } from './modules/marketing/seo-optimization.
 import { CustomizeController } from './modules/notifications/customize.controller';
 import { HighEmissionsController } from './modules/notifications/high-emissions.controller';
 import { JourneyUpdatesController } from './modules/notifications/journey-updates.controller';
-import { migrations } from './database/migrations';
-import { start } from 'repl';
+import databaseConfig from './database/config/database.config';
+import { validateEnv } from './database/config/env.validation';
 
 @Module({
     imports: [
         ConfigModule.forRoot({
             isGlobal: true,
+            load: [databaseConfig],
+            validate: validateEnv,
         }),
         TypeOrmModule.forRootAsync({
             imports: [ConfigModule],
             inject: [ConfigService],
-            useFactory: (configService: ConfigService) => {
-              const isProduction = configService.get<string>('NODE_ENV') === 'production';
-              return {
-                type: 'postgres',
-                url: configService.get<string>('DATABASE_URL'),
-                entities: [__dirname + '/**/*.entity{.ts,.js}'],
-                migrations: migrations,
-                migrationsRun: true,
-                synchronize: !isProduction, // Désactivez en production
-                logging: true,
-                ssl: isProduction
-                  ? { rejectUnauthorized: false } // SSL pour Heroku en production
-                  : false,
-              };
-            },
+            useFactory: (configService: ConfigService) =>
+              configService.getOrThrow('database'),
         }),
         // Modules fonctionnels
         AdminModule,

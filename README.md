@@ -24,6 +24,25 @@ L'API écoute sur <http://localhost:3000/api> et sa documentation Swagger est su
 Le démarrage s'arrête avec un message clair s'il manque `DATABASE_URL` ou `JWT_SECRET`.
 Toutes les variables sont décrites dans [.env.example](.env.example).
 
+## Exemple
+
+```bash
+API=http://localhost:3000/api
+JSON='Content-Type: application/json'
+
+curl -X POST $API/auth/register -H "$JSON" \
+  -d '{"username":"alice","email":"alice@example.com","password":"Passw0rd!x"}'
+
+# répond {"accessToken":"...","expiresIn":3600}
+curl -X POST $API/auth/login -H "$JSON" -d '{"email":"alice@example.com","password":"Passw0rd!x"}'
+
+curl -X POST $API/journeys -H "$JSON" -H "Authorization: Bearer $TOKEN" \
+  -d '{"startTime":"2026-12-22T08:00:00Z","endTime":"2026-12-22T08:30:00Z","distance":12.5,"duration":30,
+       "emissionsCo2":2.31,"startLocation":"Nice","endLocation":"Antibes","locationPoints":[]}'
+```
+
+L'API enregistre ces valeurs sans les recalculer. Unités : kilomètres, minutes et kilogrammes de CO₂.
+
 ## Comptes et rôles
 
 L'inscription (`POST /api/auth/register`) ne crée que des comptes `USER`. Le premier administrateur se nomme depuis le
@@ -39,7 +58,7 @@ Il peut ensuite attribuer et retirer les rôles par l'API.
 | Routes                                                               | Accès                                 |
 | -------------------------------------------------------------------- | ------------------------------------- |
 | `/api/auth/*`, `GET /api/terms-conditions/:version`                  | tout le monde                         |
-| `/api/users/profile`, `/api/vehicles`                                | l'utilisateur connecté, pour lui-même |
+| `/api/users/profile`, `/api/vehicles`, `/api/journeys`               | l'utilisateur connecté, pour lui-même |
 | `GET` et `DELETE /api/app/users/:id`, acceptations des conditions    | l'utilisateur concerné ou un `ADMIN`  |
 | `/api/roles`, `/api/admin/*`, `/api/business/*`, publication des CGU | `ADMIN`                               |
 
@@ -73,13 +92,13 @@ Les tests e2e **vident** la base désignée par `TEST_DATABASE_URL` ; ils refuse
 
 ## État du projet
 
-| Module                                                                                  | État                                                     |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `auth`, `users`, `security/roles`, `admin`, `business`                                  | inscription, connexion par JWT, profil, comptes et rôles |
-| `legal/terms-conditions`                                                                | conditions d'utilisation et acceptation                  |
-| `vehicles`                                                                              | branché, mais l'ajout échoue                             |
-| `journeys`, `enterprise`, le reste de `security`                                        | code présent, pas branché                                |
-| les autres dossiers de `src/modules` (`payments`, `gamification`, `support`, `social`…) | squelettes vides générés par la CLI                      |
+| Module                                                                                  | État                                                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `auth`, `users`, `security/roles`, `admin`, `business`                                  | inscription, connexion par JWT, profil, comptes et rôles                        |
+| `legal/terms-conditions`                                                                | conditions d'utilisation et acceptation                                         |
+| `vehicles`, `journeys`                                                                  | véhicules et trajets de l'utilisateur : ajout, liste, modification, suppression |
+| `enterprise`, le reste de `security`                                                    | code présent, pas branché                                                       |
+| les autres dossiers de `src/modules` (`payments`, `gamification`, `support`, `social`…) | squelettes vides générés par la CLI                                             |
 
 ## Déploiement
 

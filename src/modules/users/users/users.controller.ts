@@ -15,7 +15,8 @@ import {
   BadRequestException, 
   NotFoundException, 
   InternalServerErrorException,
-  HttpCode
+  HttpCode,
+  HttpException
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -23,8 +24,8 @@ import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from './users.service';
-import { UpdateUserDto } from '../dtos/update-user.dto';
-import { Role } from '../../../database/common/enums/role.enum';
+import { UpdateProfileDto } from '../dtos/update-profile.dto';
+import { RequestWithUser } from '../../../database/common/types/request-with-user';
 import { ApiTags, ApiOperation, ApiResponse, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
 import { promises as fs } from 'fs';
 import { UserResponseDto } from '../../auth/dtos/user.response.dto';
@@ -32,25 +33,7 @@ import { UserResponseDto } from '../../auth/dtos/user.response.dto';
 // Constants
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME_TYPES = /^image\/(jpeg|jpg|png)$/i;
-const MAX_MESSAGES = 100;
-const MAX_CHAR_LENGTH = 10000;
 const DEFAULT_UPLOAD_PATH = 'uploads/profile-images';
-
-interface RequestWithUser extends Request {
-  user: {
-    id: string;
-    email: string;
-    roles: Role[];
-  };
-}
-
-interface ExtendedUpdateUserDto extends UpdateUserDto {
-  messages?: Array<{ 
-    id: string;
-    content: string;
-    timestamp: Date;
-  }>;
-}
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -126,7 +109,7 @@ export class UsersController {
   )
   async updateProfile(
     @Req() req: RequestWithUser,
-    @Body() updateUserDto: ExtendedUpdateUserDto,
+    @Body() updateProfileDto: UpdateProfileDto,
     @UploadedFile(
       new ParseFilePipe({
         validators: [
@@ -139,8 +122,7 @@ export class UsersController {
     file?: Express.Multer.File,
   ) {
     try {
-      const prunedDto = this.pruneMessages(updateUserDto);
-      const updatedUser = await this.usersService.updateProfile(req.user.id, prunedDto, file);
+      const updatedUser = await this.usersService.updateProfile(req.user.id, updateProfileDto, file);
       return this.usersService.transformToGetUserDto(updatedUser);
     } catch (error) {
       if (file?.path) {
@@ -162,10 +144,7 @@ export class UsersController {
   private handleError(message: string, error: unknown): never {
     this.logger.error(message, error instanceof Error ? error.stack : error);
     
-    if (error instanceof NotFoundException) {
-      throw error;
-    }
-    if (error instanceof BadRequestException) {
+    if (error instanceof HttpException) {
       throw error;
     }
     throw new InternalServerErrorException(message);
@@ -177,24 +156,5 @@ export class UsersController {
     } catch (error) {
       this.logger.error(`Failed to remove file: ${filePath}`, error);
     }
-  }
-
-  private pruneMessages(dto: ExtendedUpdateUserDto): ExtendedUpdateUserDto {
-    if (!dto?.messages?.length) {
-      return dto;
-    }
-
-    const msgLen = dto.messages.length;
-    const charLen = JSON.stringify(dto).length;
-
-    if (charLen >= MAX_CHAR_LENGTH || msgLen >= MAX_MESSAGES) {
-      const deleteCount = Math.max(1, msgLen - MAX_MESSAGES);
-      return {
-        ...dto,
-        messages: dto.messages.slice(deleteCount)
-      };
-    }
-
-    return dto;
   }
 }

@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException, InternalServerErrorException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, InternalServerErrorException, ConflictException, BadRequestException, HttpException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, FindOptionsWhere, DataSource } from 'typeorm';
+import { Repository, FindOptionsWhere, DataSource, Not } from 'typeorm';
 import { User } from '../entities/user.entity';
+import { Role } from '../../../database/common/enums/role.enum';
 import { RegisterDto } from '../../auth/dtos/register.dto';
 import { UpdateUserDto } from '../dtos/update-user.dto';
 import * as bcrypt from 'bcrypt';
@@ -40,6 +41,13 @@ export class UsersService {
             this.handleError('Erreur lors de la recherche de l\'utilisateur', error);
             throw new InternalServerErrorException('Une erreur est survenue lors de la recherche de l\'utilisateur');
         }
+    }
+
+    /**
+     * Compte seul, sans véhicules ni trajets : suffit pour vérifier un jeton.
+     */
+    async findAccount(id: string): Promise<User | null> {
+        return await this.usersRepository.findOne({ where: { id } });
     }
 
     async findByEmail(email: string): Promise<User | null> {
@@ -148,10 +156,21 @@ export class UsersService {
                 }
             }
 
+            if (updateUserDto.username && updateUserDto.username !== user.username) {
+                const existingUsername = await this.usersRepository.existsBy({ username: updateUserDto.username });
+                if (existingUsername) {
+                    throw new ConflictException('Ce nom d\'utilisateur est déjà pris');
+                }
+            }
+
+            if (updateUserDto.role && updateUserDto.role !== Role.ADMIN) {
+                await this.ensureNotLastAdmin(user);
+            }
+
             Object.assign(user, updateUserDto);
             return await this.usersRepository.save(user);
         } catch (error) {
-            if (error instanceof ConflictException) throw error;
+            if (error instanceof HttpException) throw error;
             this.handleError('Erreur lors de la mise à jour de l\'utilisateur', error);
             throw new InternalServerErrorException('Une erreur est survenue lors de la mise à jour du profil');
         }
@@ -168,6 +187,7 @@ export class UsersService {
             
             return user;
         } catch (error) {
+            if (error instanceof HttpException) throw error;
             this.handleError('Erreur lors de la mise à jour du profil', error);
             throw new InternalServerErrorException('Une erreur est survenue lors de la mise à jour du profil');
         }
@@ -175,14 +195,33 @@ export class UsersService {
 
     async remove(id: string): Promise<void> {
         try {
-            const result = await this.usersRepository.delete(id);
-            if (result.affected === 0) {
+            const user = await this.findAccount(id);
+            if (!user) {
                 throw new NotFoundException(`L'utilisateur avec l'ID "${id}" n'a pas été trouvé`);
             }
+            await this.ensureNotLastAdmin(user);
+            await this.usersRepository.delete(id);
         } catch (error) {
-            if (error instanceof NotFoundException) throw error;
+            if (error instanceof HttpException) throw error;
             this.handleError('Erreur lors de la suppression de l\'utilisateur', error);
             throw new InternalServerErrorException('Une erreur est survenue lors de la suppression du compte');
+        }
+    }
+
+    async countByRole(role: Role): Promise<number> {
+        return await this.usersRepository.countBy({ role });
+    }
+
+    /**
+     * Sans administrateur actif, plus personne ne pourrait en nommer un.
+     */
+    private async ensureNotLastAdmin(user: User): Promise<void> {
+        if (user.role !== Role.ADMIN) {
+            return;
+        }
+        const otherAdmin = await this.usersRepository.existsBy({ role: Role.ADMIN, isActive: true, id: Not(user.id) });
+        if (!otherAdmin) {
+            throw new ConflictException('Impossible de retirer le dernier administrateur');
         }
     }
 

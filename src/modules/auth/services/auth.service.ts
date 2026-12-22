@@ -40,7 +40,8 @@ export class AuthService {
       }
 
       // Create new user if checks pass
-      const user = await this.usersService.create(registerDto);
+      const { username, email, password } = registerDto;
+      const user = await this.usersService.create({ username, email, password });
       
       // Transform and return user data
       const userResponse = new UserResponseDto(user);
@@ -106,6 +107,11 @@ export class AuthService {
       
       if (!isPasswordValid) {
         this.logger.warn(`Mot de passe invalide pour l'utilisateur: ${email}`);
+        return null;
+      }
+
+      if (!user.isActive) {
+        this.logger.warn(`Tentative de connexion sur un compte désactivé: ${email}`);
         return null;
       }
 

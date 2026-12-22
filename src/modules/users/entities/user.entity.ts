@@ -3,6 +3,7 @@ import {
   PrimaryGeneratedColumn,
   Column,
   BeforeInsert,
+  BeforeUpdate,
   CreateDateColumn,
   UpdateDateColumn,
   OneToMany,
@@ -13,6 +14,8 @@ import { AuthProvider } from '../../../database/common/enums/auth-provider.enum'
 import { Vehicle } from '../../vehicles/entities/vehicle.entity';
 import { TermsConditionsAcceptance } from '../../legal/terms-conditions/terms-conditions-acceptance.entity';
 import { Journey } from 'src/modules/journeys/entities/journey.entity';
+
+const BCRYPT_HASH = /^\$2b\$\d{2}\$[./A-Za-z0-9]{53}$/;
 
 @Entity('users')
 export class User {
@@ -99,16 +102,22 @@ export class User {
   }
 
   @BeforeInsert()
+  @BeforeUpdate()
   async hashPassword(): Promise<void> {
-    if (this.password && !this.password.startsWith('$2b$')) {
+    if (this.password && !BCRYPT_HASH.test(this.password)) {
       this.password = await bcrypt.hash(this.password, 10);
     }
   }
 
-  toJSON(): Partial<User> {
-    const { password, confirmationToken, confirmationTokenExpires, ...rest } = this;
+  toJSON(): Record<string, unknown> {
+    const account: Partial<User> = { ...this };
+    delete account.password;
+    delete account.confirmationToken;
+    delete account.confirmationTokenExpires;
+    delete account.resetPasswordToken;
+    delete account.resetPasswordExpires;
     return {
-      ...rest,
+      ...account,
       journeys: this.journeys?.map((journey) => ({
         id: journey.id,
         startTime: journey.startTime,

@@ -7,14 +7,14 @@ export class Vehicle {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
-  @IsNotEmpty()
+  // Constructeur, s'il diffère de la marque (ex. : Stellantis pour Peugeot)
+  @Column({ nullable: true })
+  @IsOptional()
   @IsString()
-  make: string;
+  make?: string;
 
   @Column()
-  brand: string; // Assurez-vous que cette propriété existe
-
+  brand: string;
 
   @Column()
   @IsNotEmpty()
@@ -90,6 +90,6 @@ export class VehicleImage {
   @IsUrl()
   imageUrl: string;
 
-  @ManyToOne(() => Vehicle, (vehicle) => vehicle.images, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Vehicle, (vehicle) => vehicle.images, { onDelete: 'CASCADE', orphanedRowAction: 'delete' })
   vehicle: Vehicle;
 }

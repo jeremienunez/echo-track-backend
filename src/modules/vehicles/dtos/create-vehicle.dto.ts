@@ -3,7 +3,12 @@ import { IsNotEmpty, IsNumber, IsOptional, IsString, IsUrl, MaxLength, Min, IsAr
 export class CreateVehicleDto {
     @IsNotEmpty()
     @IsString()
-    brand: string;  // Changed from 'make' to match VehicleDto
+    brand: string;
+
+    // Constructeur, s'il diffère de la marque
+    @IsOptional()
+    @IsString()
+    make?: string;
 
     @IsNotEmpty()
     @IsString()
@@ -48,5 +53,4 @@ export class CreateVehicleDto {
     @IsArray()
     @IsUrl({}, { each: true })
     imageUrls?: string[];
-    make: string | undefined;
 }

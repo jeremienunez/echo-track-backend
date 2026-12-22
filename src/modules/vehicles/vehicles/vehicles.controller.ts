@@ -9,22 +9,16 @@ import {
   Req,
   Get,
   ParseUUIDPipe,
-  NotFoundException,
-  InternalServerErrorException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { VehiclesService } from './vehicles.service';
 import { CreateVehicleDto } from '../dtos/create-vehicle.dto';
 import { UpdateVehicleDto } from '../dtos/update-vehicle.dto';
-import { Request } from 'express';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { RequestWithUser } from '../../../database/common/types/request-with-user';
 
-interface RequestWithUser extends Request {
-  user: {
-    id: string;
-    email: string;
-  };
-}
-
+@ApiTags('vehicles')
+@ApiBearerAuth('access-token')
 @Controller('vehicles')
 @UseGuards(AuthGuard('jwt'))
 export class VehiclesController {
@@ -41,23 +35,12 @@ export class VehiclesController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() updateVehicleDto: UpdateVehicleDto,
   ) {
-    const updatedVehicle = await this.vehiclesService.update(req.user.id, id, updateVehicleDto);
-    if (!updatedVehicle) {
-      throw new NotFoundException('Vehicle not found');
-    }
-    return updatedVehicle;
+    return this.vehiclesService.update(req.user.id, id, updateVehicleDto);
   }
 
   @Delete(':id')
   async remove(@Req() req: RequestWithUser, @Param('id', new ParseUUIDPipe()) id: string) {
-    try {
-      await this.vehiclesService.remove(req.user.id, id);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw error;
-      }
-      throw new InternalServerErrorException('Failed to remove vehicle');
-    }
+    await this.vehiclesService.remove(req.user.id, id);
   }
 
   @Get()

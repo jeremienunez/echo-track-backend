@@ -124,10 +124,10 @@ export class UsersService {
         try {
             const user = await this.create(createUserDto);
             
+            const { imageUrls = [], ...fields } = createVehicleDto;
             const vehicle = this.vehiclesRepository.create({
-                brand: createVehicleDto.make,
-                model: createVehicleDto.model,
-                color: createVehicleDto.color,
+                ...fields,
+                images: imageUrls.map((imageUrl) => ({ imageUrl })),
                 user,
             });
             

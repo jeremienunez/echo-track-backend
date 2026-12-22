@@ -3,6 +3,7 @@ import {
   INestApplication,
   ValidationPipe,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationError } from 'class-validator';
 
@@ -13,7 +14,11 @@ import { ValidationError } from 'class-validator';
 export function configureApp(app: INestApplication): void {
   // Configuration CORS
   app.enableCors({
-    origin: ['http://localhost:4000', 'http://127.0.0.1:4000'],
+    origin: [
+      app.get(ConfigService).getOrThrow<string>('FRONTEND_URL'),
+      'http://localhost:4000',
+      'http://127.0.0.1:4000',
+    ],
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Origin',

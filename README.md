@@ -1,99 +1,65 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# ECHOTRACK – API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST d'ECHOTRACK, une application de suivi des trajets et de leurs émissions de CO₂.
+Elle est écrite avec [NestJS](https://nestjs.com) et TypeORM, et stocke ses données dans PostgreSQL.
+Le site qui l'utilise est [echotrack-frontend](https://github.com/jeremienunez/echotrack-frontend).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Prérequis
 
-## Description
+- Node.js 22 ou plus
+- npm 11 ou plus : `npm install --global npm@11`. Avec npm 10, livré avec Node 22, `npm ci` juge le
+  `package-lock.json` incomplet et s'arrête.
+- PostgreSQL (testé avec la version 16)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Installation
 
 ```bash
-$ npm install
+npm ci
+cp .env.example .env   # puis renseigner DATABASE_URL et JWT_SECRET
+createdb echotrack     # ou toute autre base vide
+npm run start:dev
 ```
 
-## Compile and run the project
+L'API écoute sur <http://localhost:3000/api> et sa documentation Swagger est sur <http://localhost:3000/api/docs>.
+Le démarrage s'arrête avec un message clair s'il manque `DATABASE_URL` ou `JWT_SECRET`.
+Toutes les variables sont décrites dans [.env.example](.env.example).
+
+## Base de données
+
+Le schéma est construit uniquement par les migrations de `src/database/migrations`, lancées à chaque démarrage, en
+développement comme en production. Après avoir modifié une entité :
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run typeorm:generate -- src/database/migrations/NomDeLaMigration
 ```
 
-## Run tests
+puis ajouter la classe générée à la liste de `src/database/migrations/index.ts`. Un test e2e échoue si les migrations
+ne donnent pas exactement le schéma des entités. `npm run typeorm:run` et `npm run typeorm:revert` appliquent ou
+annulent les migrations sans démarrer l'API.
+
+## Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test               # tests unitaires, sans base de données
+createdb echotrack_test
+npm run test:e2e       # tests de bout en bout, sur une vraie base PostgreSQL
 ```
 
-## Deployment
+Les tests e2e **vident** la base désignée par `TEST_DATABASE_URL` ; ils refusent une base dont le nom ne finit pas par
+`_test`. Les mêmes commandes tournent sur GitHub à chaque pull request.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## État du projet
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+| Module                                                                                  | État                                    |
+| --------------------------------------------------------------------------------------- | --------------------------------------- |
+| `auth`, `users`                                                                         | inscription, connexion par JWT, profil  |
+| `legal/terms-conditions`                                                                | conditions d'utilisation et acceptation |
+| `vehicles`                                                                              | branché, mais l'ajout échoue            |
+| `business`, `admin`                                                                     | branchés, à terminer                    |
+| `journeys`, `enterprise`, `security`                                                    | code présent, pas branché               |
+| les autres dossiers de `src/modules` (`payments`, `gamification`, `support`, `social`…) | squelettes vides générés par la CLI     |
 
-```bash
-$ npm install -g mau
-$ mau deploy
-```
+## Déploiement
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Le `Procfile` démarre `node dist/main` sur Heroku. Il faut y définir `DATABASE_URL`, `JWT_SECRET` et `FRONTEND_URL`.
+Avec `NODE_ENV=production`, la connexion à PostgreSQL passe en SSL ; `DATABASE_SSL=false` la désactive.

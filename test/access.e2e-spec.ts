@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { Role } from '../src/database/common/enums/role.enum';
+import { MonthlyStats } from '../src/modules/admin/admin-stats.service';
 import { User } from '../src/modules/users/entities/user.entity';
 import { createTestApp } from './create-test-app';
 
@@ -71,6 +72,7 @@ describe('Access control (e2e)', () => {
   describe('routes reserved to administrators', () => {
     it.each([
       ['get', '/admin/users'],
+      ['get', '/admin/stats'],
       ['post', '/admin/users'],
       ['put', '/admin/users/:bob'],
       ['delete', '/admin/users/:bob'],
@@ -167,6 +169,69 @@ describe('Access control (e2e)', () => {
 
       await call('delete', `/admin/users/${id}`, admin.token).expect(200);
       await call('delete', `/admin/users/${id}`, admin.token).expect(404);
+    });
+
+    it('should read figures that match the stored journeys', async () => {
+      const now = new Date();
+      const inMonth = (offset: number) =>
+        new Date(now.getFullYear(), now.getMonth() - offset, 1, 12);
+      const travel = (token: string, startTime: Date, emissionsCo2: number) =>
+        call('post', '/journeys', token)
+          .send({
+            startTime: startTime.toISOString(),
+            endTime: startTime.toISOString(),
+            distance: 10.5,
+            duration: 20,
+            emissionsCo2,
+            startLocation: 'Nice',
+            endLocation: 'Antibes',
+            locationPoints: [],
+          })
+          .expect(201);
+      const empty = await call('get', '/admin/stats', admin.token).expect(200);
+      expect(empty.body).toMatchObject({
+        journeys: { total: 0, distance: 0, emissionsCo2: 0 },
+        topUsers: [],
+      });
+
+      await travel(alice.token, inMonth(0), 1.5);
+      await travel(bob.token, inMonth(0), 4);
+      await travel(bob.token, inMonth(2), 2.25);
+      await travel(bob.token, inMonth(7), 3);
+      await call('post', '/vehicles', alice.token)
+        .send({ brand: 'Renault', model: 'Zoe', year: 2021 })
+        .expect(201);
+
+      const { body } = await call('get', '/admin/stats', admin.token).expect(
+        200,
+      );
+      const total = await app.get(DataSource).getRepository(User).count();
+      expect(body.users).toEqual({ total, active: total });
+      expect(body.vehicles).toBe(1);
+      expect(body.journeys).toEqual({
+        total: 4,
+        distance: 42,
+        emissionsCo2: 10.75,
+      });
+      const monthly = body.monthly as MonthlyStats[];
+      expect(
+        monthly.map(({ journeys, emissionsCo2 }) => [journeys, emissionsCo2]),
+      ).toEqual([
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [1, 2.25],
+        [0, 0],
+        [2, 5.5],
+      ]);
+      expect(monthly[5].month).toBe(
+        `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+      );
+      expect(body.topUsers).toMatchObject([
+        { id: bob.id, journeys: 3, emissionsCo2: 9.25 },
+        { id: alice.id, journeys: 1, emissionsCo2: 1.5 },
+      ]);
+      expect(JSON.stringify(body)).not.toMatch(/password|example\.test/i);
     });
 
     it('should publish terms that anyone can read and a user can accept', async () => {

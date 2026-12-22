@@ -15,7 +15,6 @@ import { RolesModule } from './modules/security/roles/roles.module';
 import { TermsConditionsModule } from './modules/legal/terms-conditions/terms-conditions.module';
 
 // Importation des services
-import { AdminService } from './modules/admin/admin.service';
 import { BusinessService } from './modules/business/business.service';
 import { DigitalCampaignsService } from './modules/marketing/digital-campaigns.service';
 import { MarketingCampaignsService } from './modules/marketing/marketing-campaigns.service';
@@ -24,7 +23,6 @@ import { HighEmissionsService } from './modules/notifications/high-emissions.ser
 import { JourneyUpdatesService } from './modules/notifications/journey-updates.service';
 
 // Importation des contrôleurs
-import { AdminController } from './modules/admin/admin.controller';
 import { BusinessController } from './modules/business/business.controller';
 import { DigitalCampaignsController } from './modules/marketing/digital-campaigns.controller';
 import { MarketingCampaignsController } from './modules/marketing/marketing-campaigns.controller';
@@ -60,7 +58,6 @@ import { validateEnv } from './database/config/env.validation';
     ],
     controllers: [
         AppController,
-        AdminController,
         BusinessController,
         DigitalCampaignsController,
         MarketingCampaignsController,
@@ -71,7 +68,6 @@ import { validateEnv } from './database/config/env.validation';
     ],
     providers: [
         AppService,
-        AdminService,
         BusinessService,
         DigitalCampaignsService,
         MarketingCampaignsService,

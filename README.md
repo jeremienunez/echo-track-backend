@@ -62,6 +62,9 @@ Il peut ensuite attribuer et retirer les rôles par l'API.
 | `GET` et `DELETE /api/app/users/:id`, acceptations des conditions    | l'utilisateur concerné ou un `ADMIN`  |
 | `/api/roles`, `/api/admin/*`, `/api/business/*`, publication des CGU | `ADMIN`                               |
 
+`GET /api/admin/stats` donne les chiffres du tableau de bord entreprise : comptes, véhicules, trajets, émissions des six
+derniers mois et comptes qui émettent le plus.
+
 Le rôle est relu en base à chaque requête : un changement s'applique tout de suite. Le dernier administrateur actif ne
 peut être ni rétrogradé ni supprimé. `BUSINESS_ADMIN` existe dans l'enum `Role` mais n'ouvre encore aucun droit, faute
 d'entreprise rattachée aux comptes.

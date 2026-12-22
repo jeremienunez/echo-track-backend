@@ -30,10 +30,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: JwtPayload): Promise<UserResponseDto> {
-        const user = await this.usersService.findById(payload.sub);
-        
-        if (!user) {
-            throw new UnauthorizedException('Utilisateur non trouvé');
+        const user = await this.usersService.findAccount(payload.sub);
+
+        if (!user || !user.isActive) {
+            throw new UnauthorizedException('Utilisateur non trouvé ou désactivé');
         }
 
         return new UserResponseDto(user);

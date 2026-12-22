@@ -24,6 +24,29 @@ L'API écoute sur <http://localhost:3000/api> et sa documentation Swagger est su
 Le démarrage s'arrête avec un message clair s'il manque `DATABASE_URL` ou `JWT_SECRET`.
 Toutes les variables sont décrites dans [.env.example](.env.example).
 
+## Comptes et rôles
+
+L'inscription (`POST /api/auth/register`) ne crée que des comptes `USER`. Le premier administrateur se nomme depuis le
+serveur, une fois son compte créé :
+
+```bash
+npm run build
+npm run admin:promote -- adresse@example.com
+```
+
+Il peut ensuite attribuer et retirer les rôles par l'API.
+
+| Routes                                                               | Accès                                 |
+| -------------------------------------------------------------------- | ------------------------------------- |
+| `/api/auth/*`, `GET /api/terms-conditions/:version`                  | tout le monde                         |
+| `/api/users/profile`, `/api/vehicles`                                | l'utilisateur connecté, pour lui-même |
+| `GET` et `DELETE /api/app/users/:id`, acceptations des conditions    | l'utilisateur concerné ou un `ADMIN`  |
+| `/api/roles`, `/api/admin/*`, `/api/business/*`, publication des CGU | `ADMIN`                               |
+
+Le rôle est relu en base à chaque requête : un changement s'applique tout de suite. Le dernier administrateur actif ne
+peut être ni rétrogradé ni supprimé. `BUSINESS_ADMIN` existe dans l'enum `Role` mais n'ouvre encore aucun droit, faute
+d'entreprise rattachée aux comptes.
+
 ## Base de données
 
 Le schéma est construit uniquement par les migrations de `src/database/migrations`, lancées à chaque démarrage, en
@@ -50,14 +73,13 @@ Les tests e2e **vident** la base désignée par `TEST_DATABASE_URL` ; ils refuse
 
 ## État du projet
 
-| Module                                                                                  | État                                    |
-| --------------------------------------------------------------------------------------- | --------------------------------------- |
-| `auth`, `users`                                                                         | inscription, connexion par JWT, profil  |
-| `legal/terms-conditions`                                                                | conditions d'utilisation et acceptation |
-| `vehicles`                                                                              | branché, mais l'ajout échoue            |
-| `business`, `admin`                                                                     | branchés, à terminer                    |
-| `journeys`, `enterprise`, `security`                                                    | code présent, pas branché               |
-| les autres dossiers de `src/modules` (`payments`, `gamification`, `support`, `social`…) | squelettes vides générés par la CLI     |
+| Module                                                                                  | État                                                     |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `auth`, `users`, `security/roles`, `admin`, `business`                                  | inscription, connexion par JWT, profil, comptes et rôles |
+| `legal/terms-conditions`                                                                | conditions d'utilisation et acceptation                  |
+| `vehicles`                                                                              | branché, mais l'ajout échoue                             |
+| `journeys`, `enterprise`, le reste de `security`                                        | code présent, pas branché                                |
+| les autres dossiers de `src/modules` (`payments`, `gamification`, `support`, `social`…) | squelettes vides générés par la CLI                      |
 
 ## Déploiement
 

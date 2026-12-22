@@ -6,7 +6,7 @@ import {
   MaxLength, 
   Matches, 
   IsOptional, 
-  IsEnum 
+  IsIn 
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from 'src/database/common/enums/role.enum';
@@ -36,29 +36,15 @@ export class RegisterDto {
   })
   password: string;
 
-  @ApiPropertyOptional({ enum: Role, example: Role.USER, description: 'Rôle de l\'utilisateur.' })
+  // Le site envoie ces deux champs ; seule leur valeur par défaut est admise,
+  // sinon n'importe qui pourrait s'inscrire comme administrateur.
+  @ApiPropertyOptional({ enum: [Role.USER], description: 'Rôle de l\'utilisateur, toujours USER à l\'inscription.' })
   @IsOptional()
-  @IsEnum(Role, { message: 'Rôle utilisateur invalide.' })
+  @IsIn([Role.USER], { message: 'Rôle utilisateur invalide.' })
   role?: Role;
 
-  @ApiPropertyOptional({ example: false, description: 'Indique si l\'email est confirmé.' })
+  @ApiPropertyOptional({ enum: [AuthProvider.LOCAL], description: 'Fournisseur d\'authentification, toujours LOCAL ici.' })
   @IsOptional()
-  isEmailConfirmed?: boolean;
-
-  @ApiPropertyOptional({ example: 'uuid-string', description: 'Token de confirmation pour l\'email.' })
-  @IsOptional()
-  confirmationToken?: string;
-
-  @ApiPropertyOptional({ example: '2024-12-31T23:59:59.999Z', description: 'Date d\'expiration du token de confirmation.' })
-  @IsOptional()
-  confirmationTokenExpires?: Date;
-
-  @ApiPropertyOptional({ example: true, description: 'Indique si le compte est actif.' })
-  @IsOptional()
-  isActive?: boolean;
-
-  @ApiPropertyOptional({ enum: AuthProvider, example: AuthProvider.LOCAL, description: 'Fournisseur d\'authentification.' })
-  @IsOptional()
-  @IsEnum(AuthProvider)
+  @IsIn([AuthProvider.LOCAL], { message: 'Fournisseur d\'authentification invalide.' })
   provider?: AuthProvider;
 }

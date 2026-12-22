@@ -18,18 +18,15 @@ import { CreateUserDto } from './modules/users/dtos/create-user.dto';
 import { UpdateUserDto } from './modules/users/dtos/update-user.dto';
 import { CreateVehicleDto } from './modules/vehicles/dtos/create-vehicle.dto';
 import { UpdateVehicleDto } from './modules/vehicles/dtos/update-vehicle.dto';
-import { Request } from 'express';
-
-// Interface pour les requêtes authentifiées
-interface RequestWithUser extends Request {
-  user: {
-    id: string;
-    email: string;
-  };
-}
+import { CreateTermsConditionsDto } from './modules/legal/terms-conditions/dto/create-terms-conditions.dto';
+import { RequestWithUser } from './database/common/types/request-with-user';
+import { Roles } from './database/common/decorators/roles.decorators';
+import { Role } from './database/common/enums/role.enum';
+import { RoleGuard } from './database/common/guards/role.guard';
+import { assertSelfOrAdmin } from './database/common/guards/self-or-admin';
 
 @Controller('app')
-@UseGuards(AuthGuard('jwt')) // Protection des routes via JWT
+@UseGuards(AuthGuard('jwt'), RoleGuard) // Protection des routes via JWT, puis selon @Roles
 export class AppController {
   constructor(
     private readonly usersService: UsersService,
@@ -40,16 +37,19 @@ export class AppController {
   // === USERS ===
 
   @Post('users')
+  @Roles(Role.ADMIN)
   async createUser(@Body() createUserDto: CreateUserDto) {
     return await this.usersService.create(createUserDto);
   }
 
   @Get('users/:id')
-  async getUser(@Param('id', new ParseUUIDPipe()) id: string) {
+  async getUser(@Req() req: RequestWithUser, @Param('id', new ParseUUIDPipe()) id: string) {
+    assertSelfOrAdmin(req.user, id);
     return await this.usersService.findById(id);
   }
 
   @Put('users/:id')
+  @Roles(Role.ADMIN)
   async updateUser(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() updateUserDto: UpdateUserDto,
@@ -58,7 +58,8 @@ export class AppController {
   }
 
   @Delete('users/:id')
-  async deleteUser(@Param('id', new ParseUUIDPipe()) id: string) {
+  async deleteUser(@Req() req: RequestWithUser, @Param('id', new ParseUUIDPipe()) id: string) {
+    assertSelfOrAdmin(req.user, id);
     await this.usersService.remove(id);
   }
 
@@ -105,8 +106,9 @@ export class AppController {
   // === TERMS & CONDITIONS ===
 
   @Post('terms-conditions')
+  @Roles(Role.ADMIN)
   async createOrUpdateTerms(
-    @Body() body: { version: string; content: string; effectiveDate: string },
+    @Body() body: CreateTermsConditionsDto,
   ) {
     const { version, content, effectiveDate } = body;
     return await this.termsConditionsService.createOrUpdateTerms(
@@ -130,8 +132,11 @@ export class AppController {
   }
 
   @Get('terms-conditions/acceptances/:userId')
-  async getAcceptancesByUser(@Param('userId', new ParseUUIDPipe()) userId: string) {
+  async getAcceptancesByUser(
+    @Req() req: RequestWithUser,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+  ) {
+    assertSelfOrAdmin(req.user, userId);
     return await this.termsConditionsService.findAcceptancesByUser(userId);
   }
-  }
-
+}

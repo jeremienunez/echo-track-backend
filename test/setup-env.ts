@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 const DEFAULT_TEST_DATABASE_URL =
   'postgres://postgres:postgres@localhost:5432/echotrack_test';
@@ -17,3 +19,4 @@ process.env.DATABASE_SSL = 'false';
 process.env.JWT_SECRET = 'e2e-only-secret';
 process.env.JWT_EXPIRATION = '1h';
 process.env.FRONTEND_URL = 'http://localhost:4000';
+process.env.UPLOAD_PATH = join(tmpdir(), 'echotrack-e2e-uploads');

@@ -56,6 +56,7 @@ export class JourneysService {
     const journeyWithPoints = await this.journeyRepository.findOne({
       where: { id: savedJourney.id },
       relations: ['locationPoints'],
+      order: { locationPoints: { timestamp: 'ASC' } },
     });
 
     if (!journeyWithPoints) {
@@ -69,7 +70,7 @@ export class JourneysService {
     return await this.journeyRepository.find({
       where: { userId },
       relations: ['locationPoints'],
-      order: { startTime: 'DESC' },
+      order: { startTime: 'DESC', locationPoints: { timestamp: 'ASC' } },
     });
   }
 
@@ -79,7 +80,8 @@ export class JourneysService {
         id: journeyId,
         userId
       },
-      relations: ['locationPoints']
+      relations: ['locationPoints'],
+      order: { locationPoints: { timestamp: 'ASC' } },
     });
 
     if (!journey) {

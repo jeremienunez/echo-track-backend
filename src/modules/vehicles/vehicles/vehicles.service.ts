@@ -1,86 +1,100 @@
-import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Vehicle } from '../entities/vehicle.entity';
+import { QueryFailedError, Repository } from 'typeorm';
+import { Vehicle, VehicleImage } from '../entities/vehicle.entity';
 import { CreateVehicleDto } from '../dtos/create-vehicle.dto';
 import { UpdateVehicleDto } from '../dtos/update-vehicle.dto';
-import { UsersService } from 'src/modules/users/users/users.service';
+
+const UNIQUE_VIOLATION = '23505';
 
 @Injectable()
 export class VehiclesService {
   constructor(
     @InjectRepository(Vehicle)
     private vehiclesRepository: Repository<Vehicle>,
-    private usersService: UsersService,
   ) {}
 
-  async create(userId: string, createVehicleDto: CreateVehicleDto): Promise<Vehicle> {
-    const user = await this.usersService.findOne({ id: userId });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
+  async create(
+    userId: string,
+    createVehicleDto: CreateVehicleDto,
+  ): Promise<Vehicle> {
+    const { imageUrls = [], ...fields } = createVehicleDto;
     const vehicle = this.vehiclesRepository.create({
-      ...createVehicleDto,
-      user,
+      ...fields,
+      images: this.toImages(imageUrls),
+      user: { id: userId },
     });
 
-    return this.vehiclesRepository.save(vehicle);
+    const { id } = await this.save(vehicle);
+    return this.findOne(userId, id);
   }
 
   async findAll(userId: string): Promise<Vehicle[]> {
     return this.vehiclesRepository.find({
       where: { user: { id: userId } },
-      relations: ['user'],
+      order: { createdAt: 'ASC' },
     });
   }
 
-  async findOne(userId: string, vehicleId: string): Promise<Vehicle | null> {
-    try {
-      const vehicle = await this.vehiclesRepository.findOne({
-        where: { id: vehicleId, user: { id: userId } },
-        relations: ['user'],
-      });
+  async findOne(userId: string, vehicleId: string): Promise<Vehicle> {
+    const vehicle = await this.vehiclesRepository.findOne({
+      where: { id: vehicleId, user: { id: userId } },
+    });
 
-      if (!vehicle) {
-        throw new NotFoundException('Vehicle not found');
-      }
-
-      return vehicle;
-    } catch (error) {
-      this.handleError('Failed to find vehicle', error);
-      throw new InternalServerErrorException('Failed to find vehicle');
+    if (!vehicle) {
+      throw new NotFoundException('Vehicle not found');
     }
+
+    return vehicle;
   }
 
-  async update(userId: string, vehicleId: string, updateVehicleDto: UpdateVehicleDto): Promise<Vehicle | null> {
-    const result = await this.vehiclesRepository.update(
-      { id: vehicleId, user: { id: userId } },
-      updateVehicleDto,
-    );
+  /**
+   * Modifie les champs envoyés ; `imageUrls`, si présent, remplace toutes les
+   * images.
+   */
+  async update(
+    userId: string,
+    vehicleId: string,
+    updateVehicleDto: UpdateVehicleDto,
+  ): Promise<Vehicle> {
+    const vehicle = await this.findOne(userId, vehicleId);
+    const { imageUrls, ...fields } = updateVehicleDto;
 
-    if (result.affected === 0) {
-      return null;
+    this.vehiclesRepository.merge(vehicle, fields);
+    if (imageUrls) {
+      vehicle.images = this.toImages(imageUrls);
     }
 
+    await this.save(vehicle);
     return this.findOne(userId, vehicleId);
   }
 
   async remove(userId: string, vehicleId: string): Promise<void> {
     const vehicle = await this.findOne(userId, vehicleId);
-    if (!vehicle) {
-      throw new NotFoundException('Vehicle not found');
-    }
-
-    await this.vehiclesRepository.delete({ id: vehicleId, user: { id: userId } });
+    await this.vehiclesRepository.delete(vehicle.id);
   }
 
-  private handleError(message: string, error: unknown): void {
-    console.error(message, error);
-    if (error instanceof Error) {
-      throw new InternalServerErrorException(error.message);
-    } else {
-      throw new InternalServerErrorException('An unknown error occurred');
+  private toImages(imageUrls: string[]): VehicleImage[] {
+    return imageUrls.map((imageUrl) =>
+      Object.assign(new VehicleImage(), { imageUrl }),
+    );
+  }
+
+  private async save(vehicle: Vehicle): Promise<Vehicle> {
+    try {
+      return await this.vehiclesRepository.save(vehicle);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.driverError.code === UNIQUE_VIOLATION
+      ) {
+        throw new ConflictException('A vehicle with this VIN already exists');
+      }
+      throw error;
     }
   }
 }

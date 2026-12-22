@@ -20,8 +20,8 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { memoryStorage } from 'multer';
+import { join } from 'path';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from '../dtos/update-profile.dto';
@@ -36,7 +36,7 @@ const ALLOWED_MIME_TYPES = /^image\/(jpeg|jpg|png)$/i;
 const DEFAULT_UPLOAD_PATH = 'uploads/profile-images';
 
 @ApiTags('Users')
-@ApiBearerAuth()
+@ApiBearerAuth('access-token')
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
@@ -84,20 +84,8 @@ export class UsersController {
   })
   @UseInterceptors(
     FileInterceptor('profileImage', {
-      storage: diskStorage({
-        destination: (req, file, cb) => {
-          const uploadPath = DEFAULT_UPLOAD_PATH;
-          cb(null, uploadPath);
-        },
-        filename: (req, file, cb) => {
-          const fileExt = extname(file.originalname).toLowerCase();
-          const userId = (req as any).user?.id;
-          const fileName = userId ? 
-            `${userId}-${Date.now()}${fileExt}` : 
-            `unknown-${Date.now()}${fileExt}`;
-          cb(null, fileName);
-        },
-      }),
+      // En mémoire : FileTypeValidator lit le contenu pour vérifier que c'est une image
+      storage: memoryStorage(),
       fileFilter: (req, file, cb) => {
         if (!ALLOWED_MIME_TYPES.test(file.mimetype)) {
           return cb(new BadRequestException('Invalid file type. Only JPEG and PNG are allowed.'), false);
@@ -122,6 +110,9 @@ export class UsersController {
     file?: Express.Multer.File,
   ) {
     try {
+      if (file) {
+        await this.storeProfileImage(req.user.id, file);
+      }
       const updatedUser = await this.usersService.updateProfile(req.user.id, updateProfileDto, file);
       return this.usersService.transformToGetUserDto(updatedUser);
     } catch (error) {
@@ -132,11 +123,18 @@ export class UsersController {
     }
   }
 
+  private async storeProfileImage(userId: string, file: Express.Multer.File): Promise<void> {
+    const extension = file.mimetype === 'image/png' ? 'png' : 'jpg';
+    file.filename = `${userId}-${Date.now()}.${extension}`;
+    file.path = join(this.uploadPath, file.filename);
+    await fs.writeFile(file.path, file.buffer);
+  }
+
   private async initializeUploadDirectory(): Promise<void> {
     try {
-      await fs.mkdir(DEFAULT_UPLOAD_PATH, { recursive: true });
+      await fs.mkdir(this.uploadPath, { recursive: true });
     } catch (error) {
-      this.logger.error(`Failed to create upload directory: ${DEFAULT_UPLOAD_PATH}`, error);
+      this.logger.error(`Failed to create upload directory: ${this.uploadPath}`, error);
       throw error;
     }
   }

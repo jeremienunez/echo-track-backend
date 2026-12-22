@@ -76,12 +76,13 @@ export class AuthService {
       };
 
       const jwt = this.jwtService.sign(payload);
+      const { iat, exp } = this.jwtService.decode<{ iat: number; exp: number }>(jwt);
       
       this.logger.log(`Utilisateur connecté: ${user.email}`);
 
       return {
         accessToken: jwt,
-        expiresIn: 3600, // 1 heure
+        expiresIn: exp - iat, // en secondes, selon JWT_EXPIRATION
       };
     } catch (error) {
       this.logger.error(

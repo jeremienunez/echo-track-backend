@@ -9,6 +9,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { JourneysModule } from './modules/journeys/journeys.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { RolesModule } from './modules/security/roles/roles.module';
 import { TermsConditionsModule } from './modules/legal/terms-conditions/terms-conditions.module';
@@ -53,6 +54,7 @@ import { validateEnv } from './database/config/env.validation';
         AuthModule,
         UsersModule,
         VehiclesModule,
+        JourneysModule,
         TermsConditionsModule,
         RolesModule,
     ],

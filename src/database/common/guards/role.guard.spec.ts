@@ -21,23 +21,27 @@ describe('RoleGuard', () => {
 
   it('should deny access if user does not have required roles', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.ADMIN]);
-    const context = createMockExecutionContext([Role.USER]);
+    const context = createMockExecutionContext(Role.USER);
+    expect(guard.canActivate(context)).toBe(false);
+  });
+
+  it('should deny access if there is no authenticated user', () => {
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.USER]);
+    const context = createMockExecutionContext();
     expect(guard.canActivate(context)).toBe(false);
   });
 
   it('should allow access if user has one of the required roles', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.ADMIN, Role.USER]);
-    const context = createMockExecutionContext([Role.USER]);
+    const context = createMockExecutionContext(Role.USER);
     expect(guard.canActivate(context)).toBe(true);
   });
 
-  function createMockExecutionContext(userRoles: Role[] = []): ExecutionContext {
+  function createMockExecutionContext(role?: Role): ExecutionContext {
     return {
       switchToHttp: () => ({
         getRequest: () => ({
-          user: {
-            roles: userRoles,
-          },
+          user: role && { role },
         }),
       }),
       getClass: jest.fn(),

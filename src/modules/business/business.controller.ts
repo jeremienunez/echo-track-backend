@@ -1,9 +1,13 @@
-import { Controller, Post, Put, Delete, Get, Body, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Controller, Post, Put, Delete, Get, Body, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
 import { BusinessService } from './business.service';
 import { CreateUserDto } from '../users/dtos/create-user.dto';
 import { UpdateUserDto } from '../users/dtos/update-user.dto';
 import { UserResponseDto } from '../auth/dtos/user.response.dto';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RoleGuard } from '../../database/common/guards/role.guard';
+import { Roles } from '../../database/common/decorators/roles.decorators';
+import { Role } from '../../database/common/enums/role.enum';
 
 export class BusinessUsersResponse {
     users: UserResponseDto[];
@@ -21,8 +25,13 @@ interface BusinessDeleteResponse {
     message: string;
 }
 
+// Réservé aux administrateurs : tant qu'aucune entreprise n'est rattachée aux
+// comptes, un BUSINESS_ADMIN verrait et modifierait ceux de tout le monde.
 @ApiTags('business')
+@ApiBearerAuth('access-token')
 @Controller('business')
+@UseGuards(JwtAuthGuard, RoleGuard)
+@Roles(Role.ADMIN)
 export class BusinessController {
     constructor(private readonly businessService: BusinessService) {}
 

@@ -10,6 +10,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
+import { RolesModule } from './modules/security/roles/roles.module';
 import { TermsConditionsModule } from './modules/legal/terms-conditions/terms-conditions.module';
 
 // Importation des services
@@ -53,6 +54,7 @@ import { validateEnv } from './database/config/env.validation';
         UsersModule,
         VehiclesModule,
         TermsConditionsModule,
+        RolesModule,
     ],
     controllers: [
         AppController,

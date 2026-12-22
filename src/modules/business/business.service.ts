@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { HttpException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { UsersService } from '../users/users/users.service';
 import { CreateUserDto } from '../users/dtos/create-user.dto';
 import { UpdateUserDto } from '../users/dtos/update-user.dto';
@@ -6,7 +6,8 @@ import { UserResponseDto } from '../auth/dtos/user.response.dto';
 
 @Injectable()
 export class BusinessService {
-    [x: string]: any;
+    private readonly logger = new Logger(BusinessService.name);
+
     constructor(private readonly usersService: UsersService) {}
 
     async createUser(createUserDto: CreateUserDto): Promise<UserResponseDto> {
@@ -15,7 +16,6 @@ export class BusinessService {
             return new UserResponseDto(user);
         } catch (error) {
             this.handleError('Failed to create business user', error);
-            throw new InternalServerErrorException('Failed to create business user');
         }
     }
 
@@ -25,7 +25,6 @@ export class BusinessService {
             return new UserResponseDto(updatedUser);
         } catch (error) {
             this.handleError('Failed to update business user', error);
-            throw new InternalServerErrorException('Failed to update business user');
         }
     }
 
@@ -34,7 +33,6 @@ export class BusinessService {
             await this.usersService.remove(id);
         } catch (error) {
             this.handleError('Failed to delete business user', error);
-            throw new InternalServerErrorException('Failed to delete business user');
         }
     }
 
@@ -55,7 +53,14 @@ export class BusinessService {
             };
         } catch (error) {
             this.handleError('Failed to get all business users', error);
-            throw new InternalServerErrorException('Failed to get all business users');
         }
+    }
+
+    private handleError(message: string, error: unknown): never {
+        if (error instanceof HttpException) {
+            throw error;
+        }
+        this.logger.error(message, error instanceof Error ? error.stack : error);
+        throw new InternalServerErrorException(message);
     }
 }

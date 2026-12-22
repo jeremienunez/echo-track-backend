@@ -25,10 +25,11 @@ export class RoleGuard implements CanActivate {
       return true;
     }
     const { user } = context.switchToHttp().getRequest();
-    if (!user || !user.roles) {
+    if (!user) {
       return false;
     }
-    // Vérifie si l'utilisateur possède au moins un des rôles requis
-    return requiredRoles.some((role) => user.roles.includes(role));
+    // Un utilisateur a un seul rôle (User.role), relu en base à chaque requête
+    // par JwtStrategy
+    return requiredRoles.includes(user.role);
   }
 }

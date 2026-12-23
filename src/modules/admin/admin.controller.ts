@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
+import { AdminStatsService } from './admin-stats.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RoleGuard } from 'src/database/common/guards/role.guard';
 import { Roles } from '../../database/common/decorators/roles.decorators';
@@ -26,7 +27,15 @@ import { UpdateUserDto } from '../users/dtos/update-user.dto';
 @UseGuards(JwtAuthGuard, RoleGuard)
 @Roles(Role.ADMIN)
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly adminStatsService: AdminStatsService,
+  ) {}
+
+  @Get('stats')
+  async getStats() {
+    return this.adminStatsService.getStats();
+  }
 
   @Get('users')
   @ApiQuery({ name: 'page', required: false, type: Number })
